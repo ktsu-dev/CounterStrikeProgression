@@ -107,7 +107,8 @@ internal sealed class BountyBoard(ProgressionSettings settings)
 			streaks[killerSlot] = StreakOf(killerSlot) + 1;
 		}
 
-		Elect(killerSlot, changes);
+		// A kill that didn't add to the streak, such as a team kill, mustn't announce a raise.
+		Elect(scores ? killerSlot : null, changes);
 		return changes;
 	}
 
