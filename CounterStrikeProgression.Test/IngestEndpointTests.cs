@@ -209,4 +209,26 @@ public sealed class IngestEndpointTests
 		string killsEvent = Assert.ContainsSingle(messages.Where(m => m.StartsWith("event: kills\n", StringComparison.Ordinal)));
 		Assert.Contains("\"weapon\":\"AK-47\"", killsEvent);
 	}
+
+	[TestMethod]
+	public async Task Ingest_KillWithAWeaponThatIsNotAValidKey_StillPublishesKills()
+	{
+		Broadcaster broadcaster = new();
+		using CancellationTokenSource cancel = new();
+		ChannelReader<string> reader = broadcaster.Subscribe(cancel.Token);
+		KillPoint kill = new("de_inferno", TestHelpers.SteamId, 0, "AK-47", true, 0, 0, 0, 100, 100, 0, Start);
+		DefaultHttpContext context = IngestContext("Bearer dev", JsonSerializer.Serialize(Batch() with { Kills = [kill] }, LiveJson.Options));
+
+		IResult result = await IngestEndpoints.IngestAsync(context, new SiteOptions { Token = "dev" }, NewState(), broadcaster, new FeatIndex(), NewMatchFights()).ConfigureAwait(false);
+
+		Assert.AreEqual(StatusCodes.Status204NoContent, StatusOf(result));
+		List<string> messages = [];
+		while (reader.TryRead(out string? message))
+		{
+			messages.Add(message);
+		}
+
+		string killsEvent = Assert.ContainsSingle(messages.Where(m => m.StartsWith("event: kills\n", StringComparison.Ordinal)));
+		Assert.Contains("\"weapon\":\"AK-47\"", killsEvent);
+	}
 }

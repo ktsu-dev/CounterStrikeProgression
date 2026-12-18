@@ -65,7 +65,9 @@ internal static class LiveKills
 
 			(double killerX, double killerY) = overview.ToPixel(kill.KillerX, kill.KillerY);
 			bool killerOnRadar = IsOnRadar(killerX, killerY);
-			string weapon = WeaponCatalog.Find(WeaponKey.Create(kill.Weapon))?.DisplayName ?? kill.Weapon;
+			string weapon = WeaponKey.TryCreate(kill.Weapon, out WeaponKey? key) && key is not null
+				? WeaponCatalog.Find(key)?.DisplayName ?? kill.Weapon
+				: kill.Weapon;
 			drawn.Add(new LiveKill(
 				kill.Map,
 				kill.KillerName,

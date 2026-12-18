@@ -69,6 +69,16 @@ public sealed class LiveKillTests
 	}
 
 	[TestMethod]
+	public void From_KeepsAWeaponThatIsNotAValidKeyAsGiven()
+	{
+		IReadOnlyList<LiveKill> kills = LiveKills.From([Kill(weapon: "AK-47"), Kill(weapon: "weapon_ak47 ")]);
+
+		Assert.HasCount(2, kills);
+		Assert.AreEqual("AK-47", kills[0].Weapon);
+		Assert.AreEqual("weapon_ak47 ", kills[1].Weapon);
+	}
+
+	[TestMethod]
 	public void From_LeavesOutKillsOnUncalibratedMaps()
 	{
 		IReadOnlyList<LiveKill> kills = LiveKills.From([Kill(map: "de_madeup")]);
