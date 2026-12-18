@@ -306,6 +306,19 @@ public sealed class BountyTests
 	}
 
 	[TestMethod]
+	public void AHolderWhoTeamkillsHearsNoRaise()
+	{
+		BountyBoard board = Board();
+		Streak(board, Leader, 5);
+
+		IReadOnlyList<BountyChange> changes = board.Kill(Leader, Hunter, killerUntracked: false, teamkill: true, killerLoaded: true);
+
+		Assert.IsEmpty(changes);
+		Assert.AreEqual(5, board.StreakOf(Leader));
+		Assert.AreEqual(Leader, board.HolderSlot);
+	}
+
+	[TestMethod]
 	public void AKillerWhoseProgressHasntLoadedStillScoresButCantCollect()
 	{
 		BountyBoard board = Board();
