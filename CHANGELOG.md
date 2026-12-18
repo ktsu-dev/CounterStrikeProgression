@@ -1,3 +1,9 @@
+## v1.29.4 (patch)
+
+Changes since v1.29.3:
+
+- Keep a live kill whose weapon isn't a valid key instead of failing the batch [patch] (Claude)
+
 ## v1.29.3 (patch)
 
 Changes since v1.29.2:
@@ -484,12 +490,11 @@ Changes since v1.0.0:
 - [patch] Keep XP floaties the same size on screen (matt-edmondson)
 - [patch] Retry creating the tables at startup (matt-edmondson)
 
-## v1.0.0
-
-Changes since v1.0.0-pre.1:
+## v1.0.0 (major)
 
 - [minor] Float XP gains in the world (matt-edmondson)
 - [patch] Keep the plugin projects off NuGet (matt-edmondson)
+- [minor] Add the CounterStrikeProgression plugin (matt-edmondson)
 
 ## v1.0.0-pre.1 (prerelease)
 

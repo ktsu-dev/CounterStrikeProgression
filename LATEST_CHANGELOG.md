@@ -1,9 +1,6 @@
-## v1.29.3 (patch)
+## v1.29.4 (patch)
 
-Changes since v1.29.2:
+Changes since v1.29.3:
 
-- Merge main into claude/shared-update-sdks (matt-edmondson)
-- Merge main into fix/compare-accuracy-guns-only (matt-edmondson)
-- ci: call the shared Update SDKs workflow instead of the inline script (Claude)
-- Count only guns toward the compare page's accuracy [patch] (Claude)
+- Keep a live kill whose weapon isn't a valid key instead of failing the batch [patch] (Claude)
 
