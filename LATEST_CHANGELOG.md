@@ -1,6 +1,6 @@
-## v1.29.5 (patch)
+## v1.29.6-pre.1 (prerelease)
 
-Changes since v1.29.4:
+Changes since v1.29.5:
 
-- Announce no bounty raise for the holder's team kill [patch] (Claude)
+- Bump the ktsu group with 2 updates (dependabot[bot])
 
