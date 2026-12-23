@@ -76,7 +76,7 @@ All three require `@css/root`.
 | Command | Effect |
 |---|---|
 | `css_csp_status` | Print the plugin version, the store in use, how many players have loaded, and whether the match is in warmup or free-for-all |
-| `css_csp_grant <player> <xp>` | Add rank XP, or take it away with a negative amount. Taking XP away also takes away the ranks it bought, and it stops at 0 |
+| `css_csp_grant <player> <xp>` | Add rank XP, or take it away with a negative amount. Taking XP away also takes away the ranks it bought, and it stops at 0. It takes the same amount from the current season's XP (also stopping at 0), so `/seasons` drops it too; XP from an ended season is left alone, and adding XP adds no season XP |
 | `css_csp_reset <player>` | Delete every rank, weapon, and ladder row the player has. Run it twice within 15 seconds to confirm, because it can't be undone |
 
 `<player>` is `#userid`, part of a connected player's name, a SteamID64 or bot id, or `bot:<name>` for a bot persona. A SteamID64, a bot id, and `bot:<name>` also work for players who aren't on the server. Both corrections are written to the database straight away and logged with the admin, the player, and the XP and rank before and after.

@@ -92,7 +92,7 @@ internal sealed class AdminCommands(ProgressionServices services)
 		int? adminSlot = admin?.Slot;
 		(ulong steamId, string name) = (target.SteamId, target.Name);
 
-		bool started = services.Sessions.Correct(steamId, correction, services.Engine.Ranks, outcome =>
+		bool started = services.Sessions.Correct(steamId, correction, services.Engine.Ranks, services.Engine.CurrentSeason.Start, outcome =>
 		{
 			if (outcome is null)
 			{

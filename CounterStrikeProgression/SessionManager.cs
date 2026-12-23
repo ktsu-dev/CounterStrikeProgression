@@ -285,9 +285,10 @@ internal sealed class SessionManager(IProgressionStore store, ProgressionEngine 
 	/// <param name="steamId">The player's 64-bit Steam ID.</param>
 	/// <param name="correction">The correction.</param>
 	/// <param name="ranks">The rank ladder.</param>
+	/// <param name="currentSeasonStart">The first day of the current season, which a negative grant takes its XP from too.</param>
 	/// <param name="done">Called on the game thread once the write finishes, with the outcome, or <see langword="null"/> when it failed or the player has no stored progress.</param>
 	/// <returns><see langword="false"/> when the player is connected but their progress hasn't loaded, so nothing was done.</returns>
-	public bool Correct(ulong steamId, AdminCorrection correction, RankLadder ranks, Action<CorrectionOutcome?> done)
+	public bool Correct(ulong steamId, AdminCorrection correction, RankLadder ranks, DateOnly currentSeasonStart, Action<CorrectionOutcome?> done)
 	{
 		Ensure.NotNull(correction);
 		Ensure.NotNull(ranks);
@@ -302,7 +303,7 @@ internal sealed class SessionManager(IProgressionStore store, ProgressionEngine 
 
 		if (progress is not null)
 		{
-			CorrectionOutcome outcome = correction.Apply(progress, ranks);
+			CorrectionOutcome outcome = correction.Apply(progress, ranks, currentSeasonStart);
 			ProgressSnapshot rows = ProgressSnapshot.Capture(progress);
 			Chain(steamId, async () =>
 			{
@@ -322,7 +323,7 @@ internal sealed class SessionManager(IProgressionStore store, ProgressionEngine 
 			CorrectionOutcome? outcome = null;
 			try
 			{
-				if (await correction.ApplyToStoredAsync(Store, steamId, ranks, CancellationToken.None).ConfigureAwait(false) is (CorrectionOutcome applied, ProgressSnapshot rows)
+				if (await correction.ApplyToStoredAsync(Store, steamId, ranks, currentSeasonStart, CancellationToken.None).ConfigureAwait(false) is (CorrectionOutcome applied, ProgressSnapshot rows)
 					&& await SaveWithRetriesAsync(steamId, () => correction.WriteAsync(Store, rows, CancellationToken.None)).ConfigureAwait(false))
 				{
 					outcome = applied;
