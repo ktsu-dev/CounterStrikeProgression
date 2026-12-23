@@ -54,7 +54,7 @@ internal sealed class AdminCommands(ProgressionServices services)
 
 		if (FindTarget(command) is TargetResolution target)
 		{
-			Run(admin, command, grant, target);
+			Run(admin, command, grant with { SeasonStart = services.Engine.CurrentSeason.Start }, target);
 		}
 	}
 
@@ -92,7 +92,7 @@ internal sealed class AdminCommands(ProgressionServices services)
 		int? adminSlot = admin?.Slot;
 		(ulong steamId, string name) = (target.SteamId, target.Name);
 
-		bool started = services.Sessions.Correct(steamId, correction, services.Engine.Ranks, services.Engine.CurrentSeason.Start, outcome =>
+		bool started = services.Sessions.Correct(steamId, correction, services.Engine.Ranks, outcome =>
 		{
 			if (outcome is null)
 			{

@@ -70,7 +70,7 @@ public sealed class AdminCorrectionTests
 		long seasonBefore = player.SeasonXp;
 		Assert.IsGreaterThan(10L, seasonBefore);
 
-		new AdminCorrection(CorrectionKind.Grant, -10).Apply(player, engine.Ranks, engine.CurrentSeason.Start);
+		new AdminCorrection(CorrectionKind.Grant, -10, engine.CurrentSeason.Start).Apply(player, engine.Ranks);
 
 		Assert.AreEqual(seasonBefore - 10, player.SeasonXp);
 		Assert.AreEqual(seasonBefore - 10, engine.SeasonXp(player));
@@ -89,7 +89,7 @@ public sealed class AdminCorrectionTests
 		player.RankXp += 1_000;
 		long seasonBefore = player.SeasonXp;
 
-		new AdminCorrection(CorrectionKind.Grant, -(player.RankXp + 5_000)).Apply(player, engine.Ranks, engine.CurrentSeason.Start);
+		new AdminCorrection(CorrectionKind.Grant, -(player.RankXp + 5_000), engine.CurrentSeason.Start).Apply(player, engine.Ranks);
 
 		Assert.AreEqual(0, player.RankXp);
 		Assert.AreEqual(0, player.SeasonXp, $"Season XP of {seasonBefore} should stop at zero");
@@ -106,7 +106,7 @@ public sealed class AdminCorrectionTests
 		long seasonBefore = player.SeasonXp;
 		time.Advance(TimeSpan.FromDays(120));
 
-		new AdminCorrection(CorrectionKind.Grant, -10).Apply(player, engine.Ranks, engine.CurrentSeason.Start);
+		new AdminCorrection(CorrectionKind.Grant, -10, engine.CurrentSeason.Start).Apply(player, engine.Ranks);
 
 		Assert.AreEqual(seasonBefore, player.SeasonXp);
 		Assert.IsFalse(player.IsSeasonDirty);
@@ -121,7 +121,7 @@ public sealed class AdminCorrectionTests
 		_ = ProgressSnapshot.Capture(player);
 		long seasonBefore = player.SeasonXp;
 
-		new AdminCorrection(CorrectionKind.Grant, 1_000).Apply(player, engine.Ranks, engine.CurrentSeason.Start);
+		new AdminCorrection(CorrectionKind.Grant, 1_000, engine.CurrentSeason.Start).Apply(player, engine.Ranks);
 
 		Assert.AreEqual(seasonBefore, player.SeasonXp);
 		Assert.IsFalse(player.IsSeasonDirty);
@@ -137,9 +137,9 @@ public sealed class AdminCorrectionTests
 		engine.ApplyCombat(player, TestHelpers.Kill("awp"));
 		long seasonBefore = player.SeasonXp;
 		await store.SaveAsync(ProgressSnapshot.Capture(player), TestContext.CancellationToken).ConfigureAwait(false);
-		AdminCorrection grant = new(CorrectionKind.Grant, -10);
+		AdminCorrection grant = new(CorrectionKind.Grant, -10, engine.CurrentSeason.Start);
 
-		(CorrectionOutcome Outcome, ProgressSnapshot Rows)? applied = await grant.ApplyToStoredAsync(store, player.SteamId, engine.Ranks, engine.CurrentSeason.Start, TestContext.CancellationToken).ConfigureAwait(false);
+		(CorrectionOutcome Outcome, ProgressSnapshot Rows)? applied = await grant.ApplyToStoredAsync(store, player.SteamId, engine.Ranks, TestContext.CancellationToken).ConfigureAwait(false);
 		if (applied is not (_, ProgressSnapshot rows))
 		{
 			Assert.Fail("The stored player wasn't found.");
@@ -250,7 +250,7 @@ public sealed class AdminCorrectionTests
 		await store.SaveAsync(ProgressSnapshot.Capture(player), TestContext.CancellationToken).ConfigureAwait(false);
 		AdminCorrection grant = new(CorrectionKind.Grant, 1_000);
 
-		(CorrectionOutcome Outcome, ProgressSnapshot Rows)? applied = await grant.ApplyToStoredAsync(store, player.SteamId, engine.Ranks, engine.CurrentSeason.Start, TestContext.CancellationToken).ConfigureAwait(false);
+		(CorrectionOutcome Outcome, ProgressSnapshot Rows)? applied = await grant.ApplyToStoredAsync(store, player.SteamId, engine.Ranks, TestContext.CancellationToken).ConfigureAwait(false);
 		if (applied is not (_, ProgressSnapshot rows))
 		{
 			Assert.Fail("The stored player wasn't found.");
@@ -264,7 +264,7 @@ public sealed class AdminCorrectionTests
 		PlayerProgress? reloaded = await store.LoadAsync(player.SteamId, TestContext.CancellationToken).ConfigureAwait(false);
 		Assert.AreEqual(player.RankXp + 1_000, reloaded?.RankXp);
 		Assert.HasCount(1, reloaded!.Weapons);
-		Assert.IsNull(await grant.ApplyToStoredAsync(store, player.SteamId + 1, engine.Ranks, engine.CurrentSeason.Start, TestContext.CancellationToken).ConfigureAwait(false));
+		Assert.IsNull(await grant.ApplyToStoredAsync(store, player.SteamId + 1, engine.Ranks, TestContext.CancellationToken).ConfigureAwait(false));
 	}
 
 	[TestMethod]
@@ -277,7 +277,7 @@ public sealed class AdminCorrectionTests
 		await store.SaveAsync(ProgressSnapshot.Capture(player), TestContext.CancellationToken).ConfigureAwait(false);
 		AdminCorrection reset = new(CorrectionKind.Reset);
 
-		(CorrectionOutcome Outcome, ProgressSnapshot Rows)? applied = await reset.ApplyToStoredAsync(store, player.SteamId, engine.Ranks, engine.CurrentSeason.Start, TestContext.CancellationToken).ConfigureAwait(false);
+		(CorrectionOutcome Outcome, ProgressSnapshot Rows)? applied = await reset.ApplyToStoredAsync(store, player.SteamId, engine.Ranks, TestContext.CancellationToken).ConfigureAwait(false);
 		if (applied is not (CorrectionOutcome outcome, ProgressSnapshot rows))
 		{
 			Assert.Fail("The stored player wasn't found.");

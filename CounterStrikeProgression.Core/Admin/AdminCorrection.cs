@@ -43,7 +43,11 @@ internal sealed record CorrectionOutcome(long XpBefore, long XpAfter, int RankBe
 /// </remarks>
 /// <param name="Kind">What the correction does.</param>
 /// <param name="Xp">The rank XP to add, or to take away when negative. Ignored by a reset.</param>
-internal sealed record AdminCorrection(CorrectionKind Kind, long Xp = 0)
+/// <param name="SeasonStart">
+/// The first day of the season current when the correction was made, so a negative grant can take the XP it
+/// removes from that season too. When <see langword="null"/>, season XP is left as it is.
+/// </param>
+internal sealed record AdminCorrection(CorrectionKind Kind, long Xp = 0, DateOnly? SeasonStart = null)
 {
 	/// <summary>Gets a short description for logs and replies, such as "grant +500 XP" or "reset".</summary>
 	public string Description => Kind == CorrectionKind.Reset
@@ -73,12 +77,8 @@ internal sealed record AdminCorrection(CorrectionKind Kind, long Xp = 0)
 	/// </summary>
 	/// <param name="player">The player's progress.</param>
 	/// <param name="ranks">The rank ladder.</param>
-	/// <param name="currentSeasonStart">
-	/// The first day of the current season, so a negative grant can take the XP it removes from that season too.
-	/// When <see langword="null"/>, season XP is left as it is.
-	/// </param>
 	/// <returns>The player's standing before and after.</returns>
-	public CorrectionOutcome Apply(PlayerProgress player, RankLadder ranks, DateOnly? currentSeasonStart = null)
+	public CorrectionOutcome Apply(PlayerProgress player, RankLadder ranks)
 	{
 		Ensure.NotNull(player);
 		Ensure.NotNull(ranks);
@@ -109,7 +109,7 @@ internal sealed record AdminCorrection(CorrectionKind Kind, long Xp = 0)
 			player.RankXp = Math.Max(0, xpBefore + Xp);
 			int earned = ranks.RankFor(player.RankXp);
 			player.Rank = Xp >= 0 ? Math.Max(rankBefore, earned) : earned;
-			TakeSeasonXp(player, xpBefore - player.RankXp, currentSeasonStart);
+			TakeSeasonXp(player, xpBefore - player.RankXp, SeasonStart);
 		}
 
 		// Feats are worked out from the rest of the progress, so they're recounted quietly on the next result
@@ -142,10 +142,9 @@ internal sealed record AdminCorrection(CorrectionKind Kind, long Xp = 0)
 	/// <param name="store">Where progress is kept.</param>
 	/// <param name="steamId">The player's 64-bit Steam ID.</param>
 	/// <param name="ranks">The rank ladder.</param>
-	/// <param name="currentSeasonStart">The first day of the current season, as for <see cref="Apply"/>.</param>
 	/// <param name="cancellationToken">Cancels the load.</param>
 	/// <returns>The outcome and the rows to write, or <see langword="null"/> for a player with nothing stored.</returns>
-	public async Task<(CorrectionOutcome Outcome, ProgressSnapshot Rows)?> ApplyToStoredAsync(IProgressionStore store, ulong steamId, RankLadder ranks, DateOnly? currentSeasonStart, CancellationToken cancellationToken)
+	public async Task<(CorrectionOutcome Outcome, ProgressSnapshot Rows)?> ApplyToStoredAsync(IProgressionStore store, ulong steamId, RankLadder ranks, CancellationToken cancellationToken)
 	{
 		Ensure.NotNull(store);
 		if (await store.LoadAsync(steamId, cancellationToken).ConfigureAwait(false) is not PlayerProgress stored)
@@ -153,7 +152,7 @@ internal sealed record AdminCorrection(CorrectionKind Kind, long Xp = 0)
 			return null;
 		}
 
-		CorrectionOutcome outcome = Apply(stored, ranks, currentSeasonStart);
+		CorrectionOutcome outcome = Apply(stored, ranks);
 		return (outcome, ProgressSnapshot.Capture(stored));
 	}
 
