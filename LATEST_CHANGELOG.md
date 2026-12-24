@@ -1,7 +1,6 @@
-## v1.29.6 (patch)
+## v1.29.7-pre.1 (prerelease)
 
-Changes since v1.29.5:
+Changes since v1.29.6:
 
-- Carry the season start on the correction instead of through Correct (Claude)
-- [patch] Take a negative grant's XP from the current season too (Claude)
+- Bump the ktsu group with 10 updates (dependabot[bot])
 
