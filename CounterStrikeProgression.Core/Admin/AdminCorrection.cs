@@ -34,10 +34,20 @@ internal sealed record CorrectionOutcome(long XpBefore, long XpAfter, int RankBe
 /// <remarks>
 /// Ranks are otherwise up-only, but a correction is the one way down: taking XP away puts the rank back to
 /// what the remaining XP earns, so removing exploited XP removes the ranks it bought.
+/// <para>
+/// Every point of rank XP also counted toward the season it was earned in, so taking XP away takes the same
+/// amount from the current season's XP, floored at 0, and flags the season row for saving. Otherwise
+/// <c>/seasons</c> and the season's finish would keep rewarding XP an admin removed (issue #20). XP earned
+/// in a season that has already ended is left alone, and a positive grant adds no season XP.
+/// </para>
 /// </remarks>
 /// <param name="Kind">What the correction does.</param>
 /// <param name="Xp">The rank XP to add, or to take away when negative. Ignored by a reset.</param>
-internal sealed record AdminCorrection(CorrectionKind Kind, long Xp = 0)
+/// <param name="SeasonStart">
+/// The first day of the season current when the correction was made, so a negative grant can take the XP it
+/// removes from that season too. When <see langword="null"/>, season XP is left as it is.
+/// </param>
+internal sealed record AdminCorrection(CorrectionKind Kind, long Xp = 0, DateOnly? SeasonStart = null)
 {
 	/// <summary>Gets a short description for logs and replies, such as "grant +500 XP" or "reset".</summary>
 	public string Description => Kind == CorrectionKind.Reset
@@ -99,6 +109,7 @@ internal sealed record AdminCorrection(CorrectionKind Kind, long Xp = 0)
 			player.RankXp = Math.Max(0, xpBefore + Xp);
 			int earned = ranks.RankFor(player.RankXp);
 			player.Rank = Xp >= 0 ? Math.Max(rankBefore, earned) : earned;
+			TakeSeasonXp(player, xpBefore - player.RankXp, SeasonStart);
 		}
 
 		// Feats are worked out from the rest of the progress, so they're recounted quietly on the next result
@@ -106,6 +117,23 @@ internal sealed record AdminCorrection(CorrectionKind Kind, long Xp = 0)
 		player.EarnedFeats = null;
 		player.IsDirty = true;
 		return new(xpBefore, player.RankXp, rankBefore, player.Rank, weaponsCleared);
+	}
+
+	/// <summary>
+	/// Takes rank XP a grant removed from the current season's XP as well.
+	/// </summary>
+	/// <param name="player">The player's progress.</param>
+	/// <param name="removed">The rank XP the grant removed; nothing is done unless it's above 0.</param>
+	/// <param name="currentSeasonStart">The first day of the current season, or <see langword="null"/> to leave season XP alone.</param>
+	private static void TakeSeasonXp(PlayerProgress player, long removed, DateOnly? currentSeasonStart)
+	{
+		if ((removed <= 0) || (currentSeasonStart is not { } start) || (player.SeasonStart != start))
+		{
+			return;
+		}
+
+		player.SeasonXp = Math.Max(0, player.SeasonXp - removed);
+		player.IsSeasonDirty = true;
 	}
 
 	/// <summary>

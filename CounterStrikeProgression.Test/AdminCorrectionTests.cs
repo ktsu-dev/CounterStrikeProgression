@@ -60,6 +60,101 @@ public sealed class AdminCorrectionTests
 	}
 
 	[TestMethod]
+	public void NegativeGrantTakesTheXpFromTheCurrentSeasonToo()
+	{
+		ProgressionEngine engine = TestHelpers.Engine(time: new ManualTime());
+		PlayerProgress player = TestHelpers.Player();
+		engine.ApplyCombat(player, TestHelpers.Kill("ak47"));
+		engine.ApplyCombat(player, TestHelpers.Kill("awp"));
+		_ = ProgressSnapshot.Capture(player);
+		long seasonBefore = player.SeasonXp;
+		Assert.IsGreaterThan(10L, seasonBefore);
+
+		new AdminCorrection(CorrectionKind.Grant, -10, engine.CurrentSeason.Start).Apply(player, engine.Ranks);
+
+		Assert.AreEqual(seasonBefore - 10, player.SeasonXp);
+		Assert.AreEqual(seasonBefore - 10, engine.SeasonXp(player));
+		Assert.IsTrue(player.IsSeasonDirty);
+		ProgressSnapshot rows = ProgressSnapshot.Capture(player);
+		Assert.HasCount(1, rows.Seasons);
+		Assert.AreEqual(seasonBefore - 10, rows.Seasons[0].Xp);
+	}
+
+	[TestMethod]
+	public void NegativeGrantTakesOnlyTheXpItRemovedFromTheSeasonAndStopsAtZero()
+	{
+		ProgressionEngine engine = TestHelpers.Engine(time: new ManualTime());
+		PlayerProgress player = TestHelpers.Player();
+		engine.ApplyCombat(player, TestHelpers.Kill("ak47"));
+		player.RankXp += 1_000;
+		long seasonBefore = player.SeasonXp;
+
+		new AdminCorrection(CorrectionKind.Grant, -(player.RankXp + 5_000), engine.CurrentSeason.Start).Apply(player, engine.Ranks);
+
+		Assert.AreEqual(0, player.RankXp);
+		Assert.AreEqual(0, player.SeasonXp, $"Season XP of {seasonBefore} should stop at zero");
+	}
+
+	[TestMethod]
+	public void NegativeGrantLeavesAnEndedSeasonAlone()
+	{
+		ManualTime time = new();
+		ProgressionEngine engine = TestHelpers.Engine(time: time);
+		PlayerProgress player = TestHelpers.Player();
+		engine.ApplyCombat(player, TestHelpers.Kill("ak47"));
+		_ = ProgressSnapshot.Capture(player);
+		long seasonBefore = player.SeasonXp;
+		time.Advance(TimeSpan.FromDays(120));
+
+		new AdminCorrection(CorrectionKind.Grant, -10, engine.CurrentSeason.Start).Apply(player, engine.Ranks);
+
+		Assert.AreEqual(seasonBefore, player.SeasonXp);
+		Assert.IsFalse(player.IsSeasonDirty);
+	}
+
+	[TestMethod]
+	public void PositiveGrantAddsNoSeasonXp()
+	{
+		ProgressionEngine engine = TestHelpers.Engine(time: new ManualTime());
+		PlayerProgress player = TestHelpers.Player();
+		engine.ApplyCombat(player, TestHelpers.Kill("ak47"));
+		_ = ProgressSnapshot.Capture(player);
+		long seasonBefore = player.SeasonXp;
+
+		new AdminCorrection(CorrectionKind.Grant, 1_000, engine.CurrentSeason.Start).Apply(player, engine.Ranks);
+
+		Assert.AreEqual(seasonBefore, player.SeasonXp);
+		Assert.IsFalse(player.IsSeasonDirty);
+	}
+
+	[TestMethod]
+	public async Task StoredNegativeGrantLowersTheStoredSeasonXp()
+	{
+		InMemoryProgressionStore store = new();
+		ProgressionEngine engine = TestHelpers.Engine(time: new ManualTime());
+		PlayerProgress player = TestHelpers.Player();
+		engine.ApplyCombat(player, TestHelpers.Kill("ak47"));
+		engine.ApplyCombat(player, TestHelpers.Kill("awp"));
+		long seasonBefore = player.SeasonXp;
+		await store.SaveAsync(ProgressSnapshot.Capture(player), TestContext.CancellationToken).ConfigureAwait(false);
+		AdminCorrection grant = new(CorrectionKind.Grant, -10, engine.CurrentSeason.Start);
+
+		(CorrectionOutcome Outcome, ProgressSnapshot Rows)? applied = await grant.ApplyToStoredAsync(store, player.SteamId, engine.Ranks, TestContext.CancellationToken).ConfigureAwait(false);
+		if (applied is not (_, ProgressSnapshot rows))
+		{
+			Assert.Fail("The stored player wasn't found.");
+			return;
+		}
+
+		await grant.WriteAsync(store, rows, TestContext.CancellationToken).ConfigureAwait(false);
+
+		PlayerProgress? reloaded = await store.LoadAsync(player.SteamId, TestContext.CancellationToken).ConfigureAwait(false);
+		Assert.AreEqual(seasonBefore - 10, reloaded?.SeasonXp);
+		IReadOnlyList<SeasonStanding> standings = await store.SeasonStandingsAsync(engine.CurrentSeason.Start, 10, TestContext.CancellationToken).ConfigureAwait(false);
+		Assert.AreEqual(seasonBefore - 10, standings.Single().Xp);
+	}
+
+	[TestMethod]
 	public void PositiveGrantKeepsAStoredRankAboveTheXp()
 	{
 		ProgressionEngine engine = TestHelpers.Engine();

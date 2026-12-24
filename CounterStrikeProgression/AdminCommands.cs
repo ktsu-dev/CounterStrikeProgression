@@ -54,7 +54,7 @@ internal sealed class AdminCommands(ProgressionServices services)
 
 		if (FindTarget(command) is TargetResolution target)
 		{
-			Run(admin, command, grant, target);
+			Run(admin, command, grant with { SeasonStart = services.Engine.CurrentSeason.Start }, target);
 		}
 	}
 
