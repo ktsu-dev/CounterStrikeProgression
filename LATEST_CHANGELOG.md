@@ -1,6 +1,7 @@
-## v1.29.6-pre.2 (prerelease)
+## v1.29.6 (patch)
 
-Changes since v1.29.6-pre.1:
+Changes since v1.29.5:
 
-- Bump Polyfill from 12.0.0 to 12.1.0 (dependabot[bot])
+- Carry the season start on the correction instead of through Correct (Claude)
+- [patch] Take a negative grant's XP from the current season too (Claude)
 
