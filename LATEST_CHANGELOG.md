@@ -1,7 +1,7 @@
-## v1.29.8 (patch)
+## v1.29.9-pre.1 (prerelease)
 
-Changes since v1.29.7:
+Changes since v1.29.8:
 
-- Merge main into fix/collateral-one-bullet (matt-edmondson)
-- Award Collateral only for one bullet from one gun, not a shotgun shell [patch] (Claude)
+- Bump Polyfill from 12.1.0 to 12.2.0 (dependabot[bot])
+- Bump the ktsu group with 1 update (dependabot[bot])
 
