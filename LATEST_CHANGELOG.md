@@ -1,6 +1,7 @@
-## v1.29.7 (patch)
+## v1.29.8 (patch)
 
-Changes since v1.29.6:
+Changes since v1.29.7:
 
-- Run the tests on macOS too (Claude)
+- Merge main into fix/collateral-one-bullet (matt-edmondson)
+- Award Collateral only for one bullet from one gun, not a shotgun shell [patch] (Claude)
 
